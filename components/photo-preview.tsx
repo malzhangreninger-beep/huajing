@@ -53,8 +53,9 @@ export function Photo({ source, alt }: { source: Source; alt: string }) {
 
 const icon = "grid size-11 shrink-0 place-items-center rounded-lg text-[#3F352A] hover:bg-[#E8E2D5]";
 
-export function PhotoPreview({ images, title, thumbnail = false, cover }: {
+export function PhotoPreview({ images, title, thumbnail = false, cover, gallery }: {
   images: Source[]; title: string; thumbnail?: boolean; cover?: string;
+  gallery?: { titles: string[]; start: number };
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number>();
@@ -62,7 +63,7 @@ export function PhotoPreview({ images, title, thumbnail = false, cover }: {
   if (!images.length) return null;
   return <>
     <button type="button" title="查看大图" aria-label={`查看大图：${title}`} onClick={() => {
-      setIndex(0);
+      setIndex(gallery?.start ?? 0);
       dialog.current?.showModal();
     }} className={thumbnail
       ? "relative block size-full overflow-hidden rounded-md bg-[#E4DED2] hover:ring-2 hover:ring-[#80684F]"
@@ -81,11 +82,11 @@ export function PhotoPreview({ images, title, thumbnail = false, cover }: {
       className="m-auto w-[calc(100%-1.5rem)] max-w-5xl rounded-lg bg-[#F5F1E8] p-2 text-[#2C2620] backdrop:bg-black/70">
       {index !== undefined && <>
         <div className="flex items-center justify-between gap-2 pl-2">
-          <p className="min-w-0 truncate text-base" title={title}>{title}</p>
+          <p className="min-w-0 truncate text-base" title={gallery?.titles[index] ?? title}>{gallery?.titles[index] ?? title}</p>
           <button type="button" className={icon} title="关闭预览" aria-label="关闭预览" onClick={() => dialog.current?.close()}><X size={20} /></button>
         </div>
         <div className="h-[min(75dvh,calc(100dvh-10rem))] bg-[#E4DED2]">
-          <Photo key={index} source={images[index]} alt={`${title} · 第 ${index + 1} 张`} />
+          <Photo key={index} source={images[index]} alt={gallery?.titles[index] ?? `${title} · 第 ${index + 1} 张`} />
         </div>
         {images.length > 1 && <div className="flex items-center justify-center gap-4 text-sm">
           <button type="button" className={icon} title="上一张" aria-label="上一张" onClick={() => move(-1)}><ChevronLeft size={20} /></button>

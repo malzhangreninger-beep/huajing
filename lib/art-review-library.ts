@@ -8,7 +8,7 @@ import { reviewBatchImages, reviewBatchItems, reviewImageChars, type ReviewMater
 import type { JournalEntryData } from "@/components/journal/journal-content";
 
 type ReviewImage = (signal: AbortSignal) => Promise<Blob | undefined>;
-export type ReviewItem = { id: string; title: string; source: ReviewMaterial["source"]; space: string; text: string; images: ReviewImage[]; unsupported: number };
+export type ReviewItem = { id: string; title: string; source: ReviewMaterial["source"]; space: string; text: string; images: ReviewImage[]; unsupported: number; photos?: ReviewItem[] };
 export type ReviewGroup = { key: string; name: string; items: ReviewItem[] };
 export type ReviewCollection = { name: string; groups: ReviewGroup[]; error?: boolean };
 
@@ -47,11 +47,12 @@ export async function readReviewLibrary(): Promise<ReviewCollection[]> {
     })) : [] },
     { name: "灵感积累", error: journal.status === "rejected", groups: journal.status === "fulfilled" ? groupItems("journal", ...journal.value, (entry, space) => {
       const attachments = entry.attachments ?? [];
-      return {
+      const files = attachments.filter((item) => item.imageType);
+      const record: ReviewItem = {
         id: `journal:${entry.id}`, title: entry.content?.trim().split(/\s*\n/)[0].slice(0, 60) || attachments[0]?.name.slice(0, 60) || "图片素材",
         source: "灵感素材", space, text: [entry.content, entry.tags?.length ? `标签：${entry.tags.join("、")}` : ""].filter(Boolean).join("\n"),
         images: [
-          ...attachments.filter((item) => item.imageType).map(({ path }): ReviewImage => async () => {
+          ...files.map(({ path }): ReviewImage => async () => {
             if (!loginEnabled) return readLocalJournalFile(path);
             const { data } = await createClient().storage.from(journalAttachmentBucket).download(path);
             return data ?? undefined;
@@ -65,6 +66,19 @@ export async function readReviewLibrary(): Promise<ReviewCollection[]> {
         ],
         unsupported: attachments.filter((item) => !item.imageType).length,
       };
+      // 旧对话仍可引用整条记录；新选择则按附件标识读取单张，不改写原记录。
+      if (record.images.length > 1) {
+        record.photos = record.images.map((load, index) => {
+          const file = files[index];
+          return {
+            ...record,
+            id: `${record.id}:${file ? `file:${file.path}` : `url:${index - files.length}`}`,
+            title: `第 ${index + 1} 张 · ${file?.name || entry.content?.trim() || "外链图片"}`.slice(0, 80),
+            images: [load], unsupported: 0,
+          };
+        });
+      }
+      return record;
     }) : [] },
   ];
 }

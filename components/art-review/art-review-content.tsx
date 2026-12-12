@@ -87,7 +87,8 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
     setIds(next); persist(turns, next);
   }
 
-  const allItems = new Map(collections.flatMap((collection) => collection.groups.flatMap((group) => group.items.map((item) => [item.id, item] as const))));
+  const records = collections.flatMap((collection) => collection.groups.flatMap((group) => group.items));
+  const allItems = new Map(records.flatMap((item) => [item, ...item.photos ?? []]).map((item) => [item.id, item]));
   const selected = ids.flatMap((id) => { const item = allItems.get(id); return item ? [item] : []; });
   const missing = ids.length - selected.length;
   const plannedImages = selected.reduce((count, item) => count + item.images.length, 0);
@@ -198,7 +199,7 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
         </form>
       </div>
 
-      {dialog === "picker" && <ReviewPicker collections={collections} previous={ids} loading={loading} onRetry={() => { setLoading(true); setLoadAttempt((attempt) => attempt + 1); }} onSave={(next) => { changeSelection(next); close(); }} onClose={close} />}
+      {dialog === "picker" && <ReviewPicker collections={collections} previous={ids.flatMap((id) => allItems.get(id)?.photos?.map((photo) => photo.id) ?? [id])} loading={loading} onRetry={() => { setLoading(true); setLoadAttempt((attempt) => attempt + 1); }} onSave={(next) => { changeSelection(next); close(); }} onClose={close} />}
       {dialog === "send" && (
         <ReviewDialog title="确认发送给 DeepSeek" onClose={close}>
           <p className="text-sm leading-relaxed">本轮会发送问题、最近 {Math.min(turns.length, reviewHistoryLimit)} 条历史消息，以及下列 {selected.length} 项已选资料中的文字和至多 {plannedImages} 张压缩图片。原图不会替换或公开。</p>
