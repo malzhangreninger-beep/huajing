@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { X, Plus, Paperclip, ImagePlus } from "lucide-react";
+import { X, Plus, Paperclip } from "lucide-react";
+import { AlbumPicker } from "@/components/album-picker";
 import {
   formatAttachmentSize,
   getJournalImageUrl,
@@ -13,7 +14,7 @@ import {
 import type { JournalEntryData } from "./journal-content";
 import { journalMoodFields, journalMoodLabels, maxJournalMoodLength } from "@/lib/journal-mood";
 import { ImageTextRecognition } from "@/components/image-text-recognition";
-import { JournalImage } from "./journal-image";
+import { PhotoPreview } from "@/components/photo-preview";
 
 interface JournalFormProps {
   onSubmit: (entry: Pick<JournalEntryData, "content" | "tags" | "mood" | "metadata"> & { imageUrl?: string; files: File[] }) => void;
@@ -30,7 +31,6 @@ const suggestedTags = [
 
 export function JournalForm({ onSubmit, onCancel, onRemoveFile, isSubmitting = false, error }: JournalFormProps) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const imageInput = useRef<HTMLInputElement>(null);
   const [content, setContent] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [showImageLink, setShowImageLink] = useState(false);
@@ -134,27 +134,7 @@ export function JournalForm({ onSubmit, onCancel, onRemoveFile, isSubmitting = f
 
       <div className="mb-6 space-y-3 border-b border-[#A89E90]/40 pb-5">
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={imageInput}
-              type="file"
-              aria-label="选择图片文件"
-              accept={journalImageTypes.join(",")}
-              multiple
-              hidden
-              onChange={(event) => {
-                addFiles(Array.from(event.target.files ?? []), true);
-                event.target.value = "";
-              }}
-            />
-            <button
-              type="button"
-              onClick={() => imageInput.current?.click()}
-              disabled={isSubmitting}
-              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-[#A89E90] px-3 text-sm font-medium text-[#4A4238] hover:bg-[#F2EEE4] disabled:opacity-50"
-            >
-              <ImagePlus size={16} aria-hidden="true" />
-              添加图片
-            </button>
+            <AlbumPicker disabled={isSubmitting} onSelect={(selected) => addFiles(selected, true)} />
             <button
               type="button"
               aria-expanded={showImageLink}
@@ -192,7 +172,9 @@ export function JournalForm({ onSubmit, onCancel, onRemoveFile, isSubmitting = f
           {imageFiles.length > 0 && (
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {imageFiles.map((file) => (
-                <JournalImage key={`${file.name}-${file.size}-${file.lastModified}`} file={file} alt={`预览 ${file.name}`} />
+                <div key={`${file.name}-${file.size}-${file.lastModified}`} className="aspect-[4/3] min-w-0">
+                  <PhotoPreview images={[file]} title={file.name} thumbnail />
+                </div>
               ))}
             </div>
           )}
@@ -220,8 +202,9 @@ export function JournalForm({ onSubmit, onCancel, onRemoveFile, isSubmitting = f
             <span className="ml-2 inline-block text-xs text-[#5C5448]">{files.length}/{maxJournalAttachments} · 单个最多 6 MB</span>
             {!!files.length && (
               <ul aria-label="待上传附件" className="space-y-1">
-                {files.map((file, index) => (
-                  <li key={`${file.name}-${index}`} className="flex items-center gap-2 rounded-md bg-[#F2EEE4] px-3 py-1 text-sm text-[#4A4238]">
+                {files.map((file) => (
+                  <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center gap-2 rounded-md bg-[#F2EEE4] px-3 py-1 text-sm text-[#4A4238]">
+                    {journalImageTypes.includes(file.type) && <div className="size-12 shrink-0"><PhotoPreview images={[file]} title={file.name} thumbnail /></div>}
                     <span className="min-w-0 flex-1 break-all">{file.name}</span>
                     <span className="shrink-0 text-xs">{formatAttachmentSize(file.size)}</span>
                     <button

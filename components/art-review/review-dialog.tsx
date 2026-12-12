@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Check, Folder, X } from "lucide-react";
+import { Photo, PhotoPreview } from "@/components/photo-preview";
 import type { ReviewCollection } from "@/lib/art-review-library";
 import { reviewItemLimit } from "@/lib/art-review-contract";
 
 export const reviewPrimary = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#534639] px-3 py-2 text-sm font-medium text-[#FAF7F2] hover:bg-[#403426] disabled:opacity-50";
 export const reviewSecondary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#A89E90] bg-[#FAF7F2] px-3 py-2 text-sm text-[#2C2620] hover:bg-[#E8E2D5] disabled:opacity-50";
 
-export function ReviewDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function ReviewDialog({ title, onClose, children, wide = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -17,7 +18,7 @@ export function ReviewDialog({ title, onClose, children }: { title: string; onCl
     return () => dialog?.close();
   }, []);
   return (
-    <dialog ref={ref} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-[#A89E90] bg-[#F5F1E8] p-4 text-[#2C2620] backdrop:bg-black/45 sm:p-5">
+    <dialog ref={ref} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }} className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} overflow-y-auto rounded-lg border border-[#A89E90] bg-[#F5F1E8] p-4 text-[#2C2620] backdrop:bg-black/45 sm:p-5`}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
         <button type="button" onClick={onClose} title="关闭" aria-label="关闭" className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-[#E8E2D5]"><X size={18} aria-hidden="true" /></button>
@@ -47,7 +48,8 @@ export function ReviewPicker({ collections, previous, loading, onRetry, onSave, 
     });
   }
   return (
-    <ReviewDialog title="添加分析对象" onClose={onClose}>
+    <ReviewDialog title="添加分析对象" onClose={onClose} wide>
+      <div className="max-h-[calc(100dvh-14rem)] overflow-y-auto overscroll-contain pr-1">
       {loading ? <p role="status" className="py-5 text-sm text-[#5C5448]">正在读取空间</p> : collections.map((collection) => (
         <section key={collection.name} className="mb-4 border-b border-[#C8C2B8] pb-3">
           <h3 className="mb-2 text-sm font-semibold">{collection.name}</h3>
@@ -60,17 +62,29 @@ export function ReviewPicker({ collections, previous, loading, onRetry, onSave, 
                 <summary className="min-h-11 cursor-pointer py-2.5 text-sm [overflow-wrap:anywhere]">
                   <Folder size={16} aria-hidden="true" className="mx-1 inline-block text-[#6E5945]" /> {group.name} <span className="text-xs text-[#5C5448]">· {group.items.length}</span>
                 </summary>
-                {group.items.length ? group.items.map((item) => (
-                  <label key={item.id} className="flex min-h-10 min-w-0 items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-[#E8E2D5]">
-                    <input type="checkbox" checked={selected.has(item.id)} onChange={(event) => toggle([item.id], event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#534639]" />
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{item.title}</span>
-                  </label>
-                )) : <p className="px-2 pb-2 text-sm text-[#5C5448]">空间为空</p>}
+                {group.items.length ? <ul className="grid grid-cols-2 gap-2 pb-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {group.items.map((item) => (
+                    <li key={item.id} className={`relative min-w-0 ${item.images.length ? "" : "col-span-full"}`}>
+                      <label className="block cursor-pointer overflow-hidden rounded-lg border border-[#C8C2B8] bg-[#FAF7F2] hover:border-[#80684F] has-checked:border-[#534639] has-checked:bg-[#DDD2BF] has-focus-visible:ring-2">
+                        {!!item.images.length && <span className="relative block aspect-[4/3] bg-[#E4DED2]">
+                          <Photo source={item.images[0]} alt={item.title} />
+                          {item.images.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 text-xs text-white">{item.images.length} 张</span>}
+                        </span>}
+                        <span className={`flex min-h-11 items-center gap-2 px-2 py-1 text-sm ${item.images.length ? "pr-11" : ""}`}>
+                          <input type="checkbox" aria-label={item.title} checked={selected.has(item.id)} onChange={(event) => toggle([item.id], event.target.checked)} className="size-5 shrink-0 accent-[#534639]" />
+                          <span className={item.images.length ? "truncate" : "[overflow-wrap:anywhere]"} title={item.title}>{item.title}</span>
+                        </span>
+                      </label>
+                      {!!item.images.length && <PhotoPreview images={item.images} title={item.title} />}
+                    </li>
+                  ))}
+                </ul> : <p className="px-2 pb-2 text-sm text-[#5C5448]">空间为空</p>}
               </details>
             </div>
           ))}
         </section>
       ))}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[#F5F1E8] pt-2">
         <p role="status" className="text-sm text-[#5C5448]">已选 {selected.size} 项</p>
         <button type="button" onClick={() => onSave([...selected])} disabled={loading || selected.size > reviewItemLimit} className={reviewPrimary}><Check size={16} aria-hidden="true" /> 确认选择</button>

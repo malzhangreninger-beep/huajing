@@ -6,6 +6,7 @@ import Markdown from "react-markdown";
 import { prepareMaterials, readReviewLibrary, type ReviewCollection } from "@/lib/art-review-library";
 import { reviewHistoryLimit, reviewItemLimit, reviewMessageSchema, reviewQuestionLimit, type ReviewMessage, type ReviewRequest } from "@/lib/art-review-contract";
 import { ReviewDialog, ReviewPicker, reviewPrimary, reviewSecondary } from "./review-dialog";
+import { PhotoPreview } from "@/components/photo-preview";
 
 const storageKey = "huajing-art-review-v1";
 const starters = ["这组作品更接近哪些艺术传统？", "这几幅作品哪一幅更完整？请给出具体理由。", "哪些参考技法值得借鉴？下一稿可以怎么试？"];
@@ -176,8 +177,15 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
         <form onSubmit={review} className="mx-auto w-full max-w-5xl space-y-2 px-4 py-2.5 sm:px-8 sm:py-3">
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setDialog("picker")} disabled={busy || !restored} className={reviewSecondary}><FolderOpen size={17} aria-hidden="true" /> 添加分析对象</button>
-            {ids.length > 0 && <details className="min-w-0 flex-1 text-sm text-[#4A4238]"><summary className="min-h-10 cursor-pointer py-2">已选 {ids.length} 项</summary><ul className="max-h-28 space-y-1 overflow-y-auto border-t border-[#C8C2B8] py-1">
-              {ids.map((id) => <li key={id} className="flex min-w-0 items-center gap-1"><span className="min-w-0 flex-1 truncate" title={allItems.get(id)?.title}>{allItems.get(id)?.title ?? (loading ? "正在读取" : "资料不可用")}</span><button type="button" disabled={busy} aria-label={`移除：${allItems.get(id)?.title ?? "不可用资料"}`} title="移除" className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-[#E8E2D5]" onClick={() => changeSelection(ids.filter((item) => item !== id))}><X size={15} aria-hidden="true" /></button></li>)}
+            {ids.length > 0 && <details className="min-w-24 flex-1 text-sm text-[#4A4238] open:order-last open:basis-full"><summary className="min-h-10 cursor-pointer py-2">已选 {ids.length} 项</summary><ul className="grid max-h-36 gap-1 overflow-y-auto border-t border-[#C8C2B8] py-1 sm:grid-cols-2">
+              {ids.map((id, i) => {
+                const item = allItems.get(id);
+                return <li key={id} className="flex min-w-0 items-center gap-2">
+                  {!!item?.images.length && <div className="size-14 shrink-0"><PhotoPreview images={item.images} title={item.title} thumbnail /></div>}
+                  <span className="min-w-0 flex-1 truncate" title={item?.title}>{i + 1}. {item?.title ?? (loading ? "正在读取" : "资料不可用")}</span>
+                  <button type="button" disabled={busy} aria-label={`移除：${item?.title ?? "不可用资料"}`} title="移除" className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-[#E8E2D5]" onClick={() => changeSelection(ids.filter((item) => item !== id))}><X size={15} aria-hidden="true" /></button>
+                </li>;
+              })}
             </ul></details>}
           </div>
           {error && <p role="alert" className="text-sm text-[#8B312B]">{error}</p>}
@@ -194,7 +202,12 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
       {dialog === "send" && (
         <ReviewDialog title="确认发送给 DeepSeek" onClose={close}>
           <p className="text-sm leading-relaxed">本轮会发送问题、最近 {Math.min(turns.length, reviewHistoryLimit)} 条历史消息，以及下列 {selected.length} 项已选资料中的文字和至多 {plannedImages} 张压缩图片。原图不会替换或公开。</p>
-          {selected.length > 0 && <ul aria-label="本轮发送资料" className="my-3 max-h-40 space-y-1 overflow-y-auto border-y border-[#C8C2B8] py-2 text-sm">{selected.map((item) => <li key={item.id} className="[overflow-wrap:anywhere]">{item.source} · {item.space} · {item.title}</li>)}</ul>}
+          {selected.length > 0 && <ul aria-label="本轮发送资料" className="my-3 max-h-[35dvh] space-y-2 overflow-y-auto border-y border-[#C8C2B8] py-2 text-sm">
+            {selected.map((item, i) => <li key={item.id} className="flex items-center gap-2 [overflow-wrap:anywhere]">
+              {!!item.images.length && <div className="size-20 shrink-0"><PhotoPreview images={item.images} title={item.title} thumbnail /></div>}
+              <span>{i + 1}. {item.source} · {item.space} · {item.title}</span>
+            </li>)}
+          </ul>}
           <p className="mt-2 text-xs leading-relaxed text-[#5C5448]">大组选取会分批处理。无法读取的外链或非图片附件不会发送。</p>
           {missing > 0 && <p role="status" className="mt-2 text-sm text-[#8B312B]">另有 {missing} 项资料无法读取，本轮将跳过。</p>}
           {requiresCode && <label className="mt-3 block text-sm">评议访问码<input type="password" value={code} onChange={(event) => setCode(event.target.value)} autoComplete="off" className="mt-1 block min-h-11 w-full rounded-lg border border-[#A89E90] bg-[#FAF7F2] px-3 text-base" /></label>}

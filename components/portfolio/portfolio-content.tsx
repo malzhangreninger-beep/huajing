@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, FileText, FolderInput, FolderPlus, ImagePlus, Images, Pencil, Plus, Trash2, X } from "lucide-react";
 import { BatchImport } from "@/components/batch-import";
+import { AlbumPicker } from "@/components/album-picker";
+import { PhotoPreview } from "@/components/photo-preview";
+import { importLimit } from "@/lib/import-files";
 import { SpaceActionDialog, spacePrimaryButton, SpacesList } from "@/components/collection-spaces";
 import { ImageTextRecognition } from "@/components/image-text-recognition";
 import { applySpaceAction, spaceHref, unfiledSpace, type SpaceAction, type SpaceLayout } from "@/lib/collection-spaces";
@@ -18,7 +21,7 @@ import {
   maxArtworkImageBytes,
   maxArtworkNotesLength,
   maxArtworkTitleLength,
-  saveArtwork,
+  saveArtworks,
   type Artwork,
 } from "@/lib/local-portfolio";
 
@@ -87,39 +90,49 @@ function PortfolioDialog({ children, title, onClose, busy = false }: { children:
   );
 }
 
-function ArtworkForm({ previous, spaceId, onSave, onClose }: { previous?: Artwork; spaceId: string; onSave: (artwork: Artwork) => void; onClose: () => void }) {
+function ArtworkForm({ previous, spaceId, onSave, onClose }: { previous?: Artwork; spaceId: string; onSave: (artworks: Artwork[]) => void; onClose: () => void }) {
   const [title, setTitle] = useState(previous?.title ?? "");
   const [notes, setNotes] = useState(previous?.notes ?? "");
-  const [file, setFile] = useState<File>();
+  const [files, setFiles] = useState<File[]>([]);
   const [checking, setChecking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const file = files[0];
   const image = file ?? previous?.image;
 
-  async function selectImage(selected?: File) {
-    if (!selected) return;
-    setError("");
-    if (!artworkImageTypes.includes(selected.type)) {
-      setError("请选择 JPG、PNG、WebP、GIF 或 AVIF 格式的图片。");
-      return;
-    }
-    if (!selected.size || selected.size > maxArtworkImageBytes) {
-      setError("图片不能为空，且不得超过 20 MB。");
-      return;
-    }
+  async function selectImages(selected: File[]) {
     setChecking(true);
-    const url = URL.createObjectURL(selected);
-    try {
-      const preview = new window.Image();
-      preview.src = url;
-      await preview.decode();
-      setFile(selected);
-    } catch {
-      setError("无法读取这张图片，请换一张再试。");
-    } finally {
-      URL.revokeObjectURL(url);
-      setChecking(false);
+    setError("");
+    const next = previous ? [] : [...files];
+    const issues: string[] = [];
+    for (const candidate of selected) {
+      if (next.length >= importLimit) {
+        issues.push(`一次最多添加 ${importLimit} 张，后续照片未添加。`);
+        break;
+      }
+      if (!artworkImageTypes.includes(candidate.type) || !candidate.size || candidate.size > maxArtworkImageBytes) {
+        issues.push(`${candidate.name}：格式不支持、为空或超过 20 MB。`);
+        continue;
+      }
+      if (next.some((item) => item.name === candidate.name && item.size === candidate.size && item.lastModified === candidate.lastModified)) {
+        issues.push(`${candidate.name}：重复选择。`);
+        continue;
+      }
+      const url = URL.createObjectURL(candidate);
+      try {
+        const preview = new window.Image();
+        preview.src = url;
+        await preview.decode();
+        next.push(candidate);
+      } catch {
+        issues.push(`${candidate.name}：无法读取图片。`);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     }
+    if (next.length) setFiles(next);
+    setError(issues.join(" "));
+    setChecking(false);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -128,7 +141,10 @@ function ArtworkForm({ previous, spaceId, onSave, onClose }: { previous?: Artwor
     setSaving(true);
     setError("");
     try {
-      onSave(await saveArtwork({ title, notes, image, imageName: file?.name ?? previous?.imageName ?? "" }, previous, spaceId));
+      const fields = files.length > 1
+        ? files.map((item) => ({ image: item, imageName: item.name, notes, title: title.trim() || item.name.replace(/\.[^.]+$/, "").slice(0, maxArtworkTitleLength) }))
+        : [{ title, notes, image, imageName: file?.name ?? previous?.imageName ?? "" }];
+      onSave(await saveArtworks(fields, previous, spaceId));
     } catch {
       setError("未能保存作品，请检查当前浏览器的存储空间后重试。");
       setSaving(false);
@@ -139,34 +155,37 @@ function ArtworkForm({ previous, spaceId, onSave, onClose }: { previous?: Artwor
     <PortfolioDialog title={previous ? "编辑作品" : "添加作品"} onClose={onClose} busy={checking || saving}>
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <label htmlFor="artwork-image" className="block text-sm font-medium">作品图片</label>
-          {image && <ArtworkImage image={image} alt="待保存的作品预览" />}
-          <input
-            id="artwork-image"
-            type="file"
-            accept={artworkImageTypes.join(",")}
-            aria-describedby="artwork-image-hint"
-            disabled={checking || saving}
-            onChange={(event) => {
-              const selected = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              void selectImage(selected);
-            }}
-            className="block w-full min-w-0 text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border file:border-[#A89E90] file:bg-[#FAF7F2] file:px-3 file:text-[#2C2620] hover:file:bg-[#E8E2D5]"
-          />
-          <p id="artwork-image-hint" className="text-xs text-[#5C5448] [overflow-wrap:anywhere]">
-            {checking ? "正在读取图片…" : file?.name ?? previous?.imageName ?? "JPG、PNG、WebP、GIF、AVIF · 单张不超过 20 MB"}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-medium">{files.length > 1 ? `已选 ${files.length} 张 · 分别保存` : "作品图片"}</span>
+            <AlbumPicker inputLabel="作品图片" multiple={!previous} disabled={checking || saving}
+              label={previous ? "更换图片" : files.length ? "继续添加" : "从相册多选"} onSelect={selectImages} />
+          </div>
+          {files.length > 1 ? <ul className="grid max-h-[40dvh] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+            {files.map((item) => <li key={`${item.name}-${item.size}-${item.lastModified}`} className="min-w-0">
+              <div className="aspect-[4/3]"><PhotoPreview images={[item]} title={item.name} thumbnail /></div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-sm">{item.name}</span>
+                <button type="button" className={iconButton} disabled={checking || saving} aria-label={`移除 ${item.name}`} title="移除"
+                  onClick={() => setFiles(files.filter((other) => other !== item))}><X size={16} /></button>
+              </div>
+            </li>)}
+          </ul> : image && <ArtworkImage image={image} alt="待保存的作品预览" />}
+          {!previous && files.length === 1 && <button type="button" className={secondaryButton} disabled={checking || saving} onClick={() => setFiles([])}>
+            <X size={16} />移除图片
+          </button>}
+          <p className="text-xs text-[#5C5448] [overflow-wrap:anywhere]">
+            {checking ? "正在读取图片…" : files.length > 1 ? "单张不超过 20 MB" : file?.name ?? previous?.imageName ?? "JPG、PNG、WebP、GIF、AVIF、BMP · 单张不超过 20 MB"}
           </p>
         </div>
         <label className="block space-y-2 text-sm font-medium">
-          <span>作品名称（选填）</span>
+          <span>{files.length > 1 ? "统一名称（选填，默认使用文件名）" : "作品名称（选填）"}</span>
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={maxArtworkTitleLength} disabled={saving} className={`${fieldClass} min-h-11`} />
         </label>
         <label className="block space-y-2 text-sm font-medium">
-          <span>创作说明（选填）</span>
+          <span>{files.length > 1 ? "统一创作说明（选填）" : "创作说明（选填）"}</span>
           <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} maxLength={maxArtworkNotesLength} disabled={saving} className={`${fieldClass} resize-y`} />
         </label>
-        <ImageTextRecognition
+        {files.length <= 1 && <ImageTextRecognition
           disabled={checking || saving}
           sourceImage={image && artworkImageTypes.includes(image.type) ? image : undefined}
           insertLabel="插入创作说明"
@@ -177,12 +196,12 @@ function ArtworkForm({ previous, spaceId, onSave, onClose }: { previous?: Artwor
             setNotes(next);
             return true;
           }}
-        />
+        />}
         {error && <p role="alert" className="text-sm text-[#8B312B]">{error}</p>}
         <div className="flex justify-end gap-2 border-t border-[#C8C2B8] pt-4">
           <button type="button" onClick={onClose} disabled={checking || saving} className={secondaryButton}>取消</button>
           <button type="submit" disabled={!image || checking || saving} className={primaryButton}>
-            {saving ? "正在保存" : "保存作品"}
+            {saving ? "正在保存" : files.length > 1 ? `保存 ${files.length} 件作品` : "保存作品"}
           </button>
         </div>
       </form>
@@ -213,16 +232,18 @@ export function PortfolioContent({ spaceId, requiresCode }: { spaceId?: string; 
 
   const close = () => setView(undefined);
 
-  function acceptSaved(artwork: Artwork) {
+  function acceptSaved(artworks: Artwork[]) {
     setCollection((current) => {
       if (!current) return current;
-      if (current.artworks.some((item) => item.id === artwork.id)) {
-        return { ...current, artworks: current.artworks.map((item) => item.id === artwork.id ? artwork : item) };
+      const first = artworks[0];
+      if (current.artworks.some((item) => item.id === first.id)) {
+        return { ...current, artworks: current.artworks.map((item) => item.id === first.id ? first : item) };
       }
-      const layout = spaceId && spaceId !== unfiledSpace.id
-        ? { ...current.layout, assignments: { ...current.layout.assignments, [artwork.id]: spaceId } }
-        : current.layout;
-      return { artworks: [artwork, ...current.artworks], layout };
+      const assignments = { ...current.layout.assignments };
+      if (spaceId && spaceId !== unfiledSpace.id) {
+        for (const artwork of artworks) assignments[artwork.id] = spaceId;
+      }
+      return { artworks: [...artworks, ...current.artworks], layout: { ...current.layout, assignments } };
     });
     close();
   }

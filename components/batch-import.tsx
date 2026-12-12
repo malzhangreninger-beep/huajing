@@ -5,7 +5,9 @@ import { FileText, Files, FolderPlus, Loader2, Sparkles, Upload, X } from "lucid
 import { SpaceDialog, spacePrimaryButton } from "./collection-spaces";
 import { maxSpaceNameLength, spaceKey, unfiledSpace, type SpaceLayout } from "@/lib/collection-spaces";
 import { classifyFiles, importLimit, prepareFile, type ImportLibrary, type ImportRow } from "@/lib/import-files";
-import { formatAttachmentSize } from "@/lib/journal-attachments";
+import { formatAttachmentSize, journalImageTypes } from "@/lib/journal-attachments";
+import { PhotoPreview } from "./photo-preview";
+import { AlbumPicker } from "./album-picker";
 import { importLocalJournal } from "@/lib/local-journal";
 import { importArtworks } from "@/lib/local-portfolio";
 
@@ -130,23 +132,29 @@ function ImportDialog({ library, layout, requiresCode, onClose, onDone }: Omit<P
             event.currentTarget.value = "";
             void addFiles(files);
           }} />
-          <button type="button" disabled={busy} onClick={() => input.current?.click()} onDragOver={(event) => event.preventDefault()}
+          <div onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => { event.preventDefault(); if (!busy) void addFiles(Array.from(event.dataTransfer.files)); }}
-            className="flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#998875] bg-[#EBE5D8] p-3 hover:bg-[#E5DDCF]">
-            <span className="flex items-center gap-2 text-base font-medium"><Upload size={18} aria-hidden />{rows.length ? "继续添加" : "选择图片或文件"}</span>
+            className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#998875] bg-[#EBE5D8] p-2">
+            <div className="flex flex-wrap justify-center gap-2">
+              <AlbumPicker disabled={busy} onSelect={addFiles} />
+              <button type="button" disabled={busy} onClick={() => input.current?.click()} className={secondary}>
+                <Upload size={17} aria-hidden />选择文件
+              </button>
+            </div>
             <span className="text-xs text-[#5C5448]">每批最多 {importLimit} 项 · 单项不超过 {library.kind === "作品" ? 20 : 6} MB</span>
-          </button>
+          </div>
         </>}
         {issues.length > 0 && <div role="alert" className="max-h-20 overflow-auto text-sm text-[#8B312B] [overflow-wrap:anywhere]">
           未添加：{issues.join("；")}
         </div>}
         {rows.length > 0 && <>
           <p className="text-sm font-medium">{rows.length} 项{preview && ` · 新建 ${new Set(created.map(spaceKey)).size} 个空间`}</p>
-          <ul className="max-h-[34dvh] divide-y divide-[#D6CDBE] overflow-y-auto border-y border-[#C8C2B8]">
+          <ul className="max-h-[40dvh] divide-y divide-[#D6CDBE] overflow-y-auto border-y border-[#C8C2B8]">
             {rows.map(({ file, text, preview: image, space }, index) => (
-              <li key={index} className={`grid grid-cols-[44px_minmax(0,1fr)_36px] items-center gap-2 py-2 ${preview ? "sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,35%)_36px]" : ""}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {image ? <img src={image} alt="" className="size-11 rounded object-contain" /> : <FileText size={24} className="justify-self-center text-[#6E5945]" />}
+              <li key={`${file.name}-${file.size}-${file.lastModified}`} className={`grid grid-cols-[auto_minmax(0,1fr)_36px] items-center gap-2 py-2 ${preview ? "sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,35%)_36px]" : ""}`}>
+                {image ? <div className="h-20 w-24 sm:h-24 sm:w-32">
+                  <PhotoPreview images={[journalImageTypes.includes(file.type) ? file : image]} cover={image} title={file.name} thumbnail />
+                </div> : <FileText size={24} className="mx-2 text-[#6E5945]" />}
                 <div className="min-w-0">
                   <p className="truncate text-sm" title={file.name}>{file.name}</p>
                   <p className="text-xs text-[#5C5448]">{formatAttachmentSize(file.size)}{!image && !text ? " · 仅按文件名和类型" : ""}</p>

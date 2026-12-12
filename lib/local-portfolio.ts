@@ -87,28 +87,37 @@ export async function importArtworks(rows: ImportFile[]) {
   });
 }
 
-export async function saveArtwork(fields: Pick<Artwork, "title" | "notes" | "image" | "imageName">, previous?: Artwork, spaceId = unfiledSpace.id) {
+type ArtworkFields = Pick<Artwork, "title" | "notes" | "image" | "imageName">;
+
+function createArtwork(fields: ArtworkFields, previous?: Artwork): Artwork {
   const title = fields.title.trim();
   if (title.length > maxArtworkTitleLength || fields.notes.length > maxArtworkNotesLength ||
       (!artworkImageTypes.includes(fields.image.type) && fields.image !== previous?.image) || !fields.image.size || fields.image.size > maxArtworkImageBytes) {
     throw new Error("作品名称、创作说明或图片不符合要求");
   }
-  const artwork: Artwork = {
+  return {
     ...fields,
     title,
     notes: fields.notes.trim(),
     id: previous?.id ?? crypto.randomUUID(),
     createdAt: previous?.createdAt ?? new Date().toISOString(),
   };
+}
+
+export async function saveArtworks(fields: ArtworkFields[], previous?: Artwork, spaceId = unfiledSpace.id) {
+  if (!fields.length || (previous && fields.length !== 1)) throw new Error("作品数量不符合要求");
+  const artworks = fields.map((item) => createArtwork(item, previous));
   await transact([storeName, spacesStore], "readwrite", (transaction) => {
     const store = transaction.objectStore(storeName);
-    if (previous) return store.put(artwork);
+    if (previous) return store.put(artworks[0]);
     if (spaceId !== unfiledSpace.id) {
-      writeSpaceLayout(transaction.objectStore(spacesStore), spacesKey, (layout) => placeInSpace(layout, artwork.id, spaceId));
+      writeSpaceLayout(transaction.objectStore(spacesStore), spacesKey, (layout) =>
+        artworks.reduce((current, artwork) => placeInSpace(current, artwork.id, spaceId), layout));
     }
-    return store.add(artwork);
+    for (const artwork of artworks.slice(1)) store.add(artwork);
+    return store.add(artworks[0]);
   });
-  return artwork;
+  return artworks;
 }
 
 export async function deleteArtwork(id: string) {
