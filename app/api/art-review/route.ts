@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import type { ChatCompletionCreateParamsNonStreaming, ChatCompletionMessageParam, ChatCompletionContentPart } from "openai/resources/chat/completions";
 import { reviewBatchImages, reviewBodyBytes, reviewReplyLimit, reviewRequestSchema, sortRequestSchema, sortResultSchema, type SortRequest, type ReviewMaterial, type ReviewRequest } from "@/lib/art-review-contract";
 import { spaceKey, unfiledSpace } from "@/lib/collection-spaces";
+import { reviewSourceGuide } from "@/lib/art-review-context";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -86,10 +87,10 @@ function materialParts(materials: ReviewMaterial[]): ChatCompletionContentPart[]
 }
 
 function buildMessages(input: ReviewRequest): ChatCompletionMessageParam[] {
-  const history = input.mode === "batch" ? [] : input.history.map(({ role, text }) => ({ role, content: text }));
+  const history = input.history.map(({ role, text }) => ({ role, content: text }));
   let content: ChatCompletionContentPart[];
   if (input.mode === "synthesis") {
-    content = [{ type: "text", text: `用户本轮问题：${input.question}\n本轮实际覆盖：${input.scope}\n图像已分批看过，下面是分批观察记录，不是原始图像：\n${JSON.stringify(input.notes)}\n请汇总并直接回答问题。证据不足时说明局限，不把批次笔记中没观察到的细节当作已知。` }];
+    content = [{ type: "text", text: `用户本轮问题：${input.question}\n本轮实际覆盖：${input.scope}\n本轮来源清单：${JSON.stringify(input.sources ?? [])}\n图像已分批看过，下面是分批观察记录，不是原始图像：\n${JSON.stringify(input.notes)}\n请汇总并直接回答问题。证据不足时说明局限，不把批次笔记中没观察到的细节当作已知。` }];
   } else {
     content = [
       { type: "text", text: `用户本轮问题：${input.question}` },
@@ -97,7 +98,9 @@ function buildMessages(input: ReviewRequest): ChatCompletionMessageParam[] {
       ...(input.mode === "batch" ? [{ type: "text" as const, text: "只评议这批。按资料编号记录可见证据、与问题相关的比较线索和待确认处。供后续汇总，不要把这一批当作全部作品。" }] : []),
     ];
   }
-  return [{ role: "system", content: guidance }, ...history, { role: "user", content }];
+  const sources = input.mode === "synthesis" ? input.sources : input.materials;
+  const guide = guidance + "\n" + reviewSourceGuide(sources, input.mode === "batch", history.some((message) => message.role === "user"));
+  return [{ role: "system", content: guide }, ...history, { role: "user", content }];
 }
 
 export async function POST(request: Request) {

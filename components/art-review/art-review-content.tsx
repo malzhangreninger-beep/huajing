@@ -4,12 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FolderOpen, Loader2, MessagesSquare, Plus, Send, Square, X } from "lucide-react";
 import Markdown from "react-markdown";
 import { prepareMaterials, readReviewLibrary, type ReviewCollection } from "@/lib/art-review-library";
+import { reviewSelection, reviewStarters } from "@/lib/art-review-context";
 import { reviewHistoryLimit, reviewItemLimit, reviewMessageSchema, reviewQuestionLimit, type ReviewMessage, type ReviewRequest } from "@/lib/art-review-contract";
 import { ReviewDialog, ReviewPicker, reviewPrimary, reviewSecondary } from "./review-dialog";
 import { PhotoPreview } from "@/components/photo-preview";
 
 const storageKey = "huajing-art-review-v1";
-const starters = ["这组作品更接近哪些艺术传统？", "这几幅作品哪一幅更完整？请给出具体理由。", "哪些参考技法值得借鉴？下一稿可以怎么试？"];
 type Turn = ReviewMessage & { scope?: string };
 
 function restore(): { turns: Turn[]; ids: string[] } {
@@ -92,6 +92,7 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
   const selected = ids.flatMap((id) => { const item = allItems.get(id); return item ? [item] : []; });
   const missing = ids.length - selected.length;
   const plannedImages = selected.reduce((count, item) => count + item.images.length, 0);
+  const starters = reviewStarters(selected);
   const busy = progress !== "";
   const close = () => setDialog(undefined);
 
@@ -109,9 +110,9 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
       const items = batches.flat();
       const images = items.reduce((count, item) => count + item.images.length, 0);
       const skipped = items.reduce((count, item) => count + item.unavailable, 0);
-      const scope = `${items.length} 项资料 · ${images} 张图片${skipped ? ` · ${skipped} 个文件未发送` : ""}${missing ? ` · ${missing} 项已不可用` : ""}${batches.length > 1 ? ` · ${batches.length} 批` : ""}`;
+      const scope = `${reviewSelection(items).summary || "未选资料"} · ${images} 张图片${skipped ? ` · ${skipped} 个文件未发送` : ""}${missing ? ` · ${missing} 项已不可用` : ""}${batches.length > 1 ? ` · ${batches.length} 批` : ""}`;
       setPendingTurn({ role: "user", text, scope });
-      const history = turns.slice(-reviewHistoryLimit).map(({ role, text }) => ({ role, text }));
+      const history = turns.slice(-reviewHistoryLimit).map(({ role, text, scope }) => ({ role, text: scope && role === "user" ? `${text}\n[当时资料：${scope}]` : text }));
       let reply: string;
       if (batches.length <= 1) {
         setProgress("正在评议");
@@ -120,10 +121,11 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
         const notes: string[] = [];
         for (const [index, materials] of batches.entries()) {
           setProgress(`正在评议第 ${index + 1} / ${batches.length} 批`);
-          notes.push(await askReview({ mode: "batch", question: text, materials }, code, signal));
+          notes.push(await askReview({ mode: "batch", question: text, history, materials }, code, signal));
         }
         setProgress("正在汇总评议");
-        reply = await askReview({ mode: "synthesis", question: text, history, notes, scope }, code, signal);
+        const sources = items.map(({ label, source, space, text, unavailable }) => ({ label, source, space, text, unavailable }));
+        reply = await askReview({ mode: "synthesis", question: text, history, sources, notes, scope }, code, signal);
       }
       const next: Turn[] = [...turns, { role: "user", text, scope }, { role: "assistant", text: reply }].slice(-60) as Turn[];
       setTurns(next); persist(next, ids); setQuestion("");
@@ -152,7 +154,7 @@ export function ArtReviewContent({ requiresCode }: { requiresCode: boolean }) {
       <section aria-label="评议对话" className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-8 sm:py-8">
         {restored && !turns.length && !pendingTurn && (
           <div className="space-y-3 border-y border-[#B8AD9D] py-5">
-            <h2 className="text-base font-semibold">从一个问题开始</h2>
+            <h2 className="text-base font-semibold">{reviewSelection(selected).summary || "从一个问题开始"}</h2>
             <div className="flex flex-wrap gap-2">
               {starters.map((example) => <button key={example} type="button" onClick={() => { setQuestion(example); composer.current?.focus(); }} className="min-h-11 rounded-lg border border-[#A89E90] bg-[#F2EEE4] px-3 py-2 text-left text-sm hover:bg-[#E8E2D5]">{example}</button>)}
             </div>

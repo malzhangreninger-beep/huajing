@@ -44,8 +44,8 @@ export const reviewMessageSchema = z.object({
 
 export const reviewRequestSchema = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("chat"), question: z.string().trim().min(1).max(reviewQuestionLimit), history: z.array(reviewMessageSchema).max(reviewHistoryLimit), materials: z.array(reviewMaterialSchema).max(reviewBatchItems) }),
-  z.object({ mode: z.literal("batch"), question: z.string().trim().min(1).max(reviewQuestionLimit), materials: z.array(reviewMaterialSchema).min(1).max(reviewBatchItems) }),
-  z.object({ mode: z.literal("synthesis"), question: z.string().trim().min(1).max(reviewQuestionLimit), history: z.array(reviewMessageSchema).max(reviewHistoryLimit), notes: z.array(z.string().min(1).max(reviewReplyLimit)).min(1).max(reviewItemLimit), scope: z.string().max(2400) }),
+  z.object({ mode: z.literal("batch"), question: z.string().trim().min(1).max(reviewQuestionLimit), history: z.array(reviewMessageSchema).max(reviewHistoryLimit).default([]), materials: z.array(reviewMaterialSchema).min(1).max(reviewBatchItems) }),
+  z.object({ mode: z.literal("synthesis"), question: z.string().trim().min(1).max(reviewQuestionLimit), history: z.array(reviewMessageSchema).max(reviewHistoryLimit), notes: z.array(z.string().min(1).max(reviewReplyLimit)).min(1).max(reviewItemLimit), sources: z.array(reviewMaterialSchema.omit({ images: true })).max(reviewItemLimit).optional(), scope: z.string().max(2400) }),
 ]);
 
 export type ReviewRequest = z.infer<typeof reviewRequestSchema>;
