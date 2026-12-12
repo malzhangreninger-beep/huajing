@@ -1,7 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { loginEnabled } from '@/lib/login-mode';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  if (!loginEnabled) {
+    const path = request.nextUrl.pathname;
+    if (path === '/login' || path.startsWith('/login/') || path === '/auth/callback') {
+      return NextResponse.redirect(new URL('/journal', request.url));
+    }
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({
     request,
   });

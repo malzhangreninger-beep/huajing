@@ -1,15 +1,17 @@
 import OpenAI from 'openai';
 import { NextRequest, NextResponse } from 'next/server';
 
-// 初始化 OpenAI 客户端,但指向 DeepSeek 的服务器
-const client = new OpenAI({
-  apiKey: process.env.DEEPSEEK_API_KEY,
-  baseURL: process.env.DEEPSEEK_BASE_URL,
-});
-
 // 当前端 POST 请求到 /api/chat 时,这个函数被调用
 export async function POST(request: NextRequest) {
+  // 旧表单没有访问码校验，线上只允许使用受保护的艺术评议接口。
+  if (process.env.NODE_ENV !== 'development') {
+    return NextResponse.json({ error: '请使用艺术评议。' }, { status: 404 });
+  }
   try {
+    const client = new OpenAI({
+      apiKey: process.env.DEEPSEEK_API_KEY,
+      baseURL: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
+    });
     // 1. 从前端请求中取出用户输入
     const body = await request.json();
     const userMessage = body.message;

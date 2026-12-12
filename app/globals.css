@@ -95,6 +95,46 @@ body::after {
   backdrop-filter: blur(2px);
 }
 
+.workspace-shell {
+  --mobile-nav-offset: 0px;
+}
+
+.workspace-header {
+  background-color: #f5f1e8;
+  border-color: #c8c2b8;
+}
+
+.workspace-bottom-bar {
+  bottom: var(--mobile-nav-offset);
+  background-color: #f5f1e8;
+  border-color: #c8c2b8;
+}
+
+.chat-markdown {
+  overflow-wrap: anywhere;
+}
+
+.chat-markdown pre {
+  white-space: pre-wrap;
+}
+
+@media (width < 64rem) {
+  .workspace-shell {
+    --mobile-nav-offset: calc(4rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--mobile-nav-offset);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+
+  .workspace-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .mobile-nav {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+}
+
 /* Custom scrollbar for gallery feel */
 ::-webkit-scrollbar {
   width: 5px;

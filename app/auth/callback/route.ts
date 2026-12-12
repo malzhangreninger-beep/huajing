@@ -11,8 +11,8 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      // 登录成功,跳转回首页
-      return NextResponse.redirect(`${origin}/`);
+      const destination = searchParams.get('flow') === 'recovery' ? '/login/reset-password' : '/journal';
+      return NextResponse.redirect(new URL(destination, origin));
     }
   }
 

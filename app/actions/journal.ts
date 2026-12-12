@@ -3,11 +3,18 @@
 import OpenAI from 'openai';
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-
-const client = new OpenAI({
-  apiKey: process.env.DEEPSEEK_API_KEY,
-  baseURL: process.env.DEEPSEEK_BASE_URL,
-});
+import { loginEnabled } from '@/lib/login-mode';
+import { journalMoodFields, journalMoodLabels, maxJournalMoodLength } from '@/lib/journal-mood';
+import {
+  getJournalImageUrl,
+  isOwnedJournalAttachment,
+  journalAttachmentBucket,
+  journalImageTypes,
+  maxJournalAttachmentBytes,
+  maxJournalAttachments,
+  maxJournalTextLength,
+  type JournalAttachment,
+} from '@/lib/journal-attachments';
 
 const WORD_FREQUENCY_SYSTEM_PROMPT = `你是"画境"产品中的一个观察者,服务的是中文艺术创作者(主要为艺术院校学生)。
 你的角色是"温和的观察者",不是评论家,不是导师,不是赞美者。
@@ -101,6 +108,11 @@ async function generateWordFrequencyFeedback(
       .filter((content): content is string => typeof content === 'string')
       .join('\n---\n');
 
+    if (!process.env.DEEPSEEK_API_KEY) return;
+    const client = new OpenAI({
+      apiKey: process.env.DEEPSEEK_API_KEY,
+      baseURL: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com',
+    });
     const completion = await client.chat.completions.create({
       model: 'deepseek-chat',
       messages: [
@@ -150,15 +162,36 @@ ${pastContents}`,
   }
 }
 
-export async function createJournal(content: string) {
+export async function createJournal(
+  content: string,
+  imageUrl?: string,
+  attachments: JournalAttachment[] = [],
+  emotion?: { mood: number | null; customMood: string }
+) {
+  if (!loginEnabled) throw new Error('云端日志未启用');
   const trimmedContent = content.trim();
+  const image = imageUrl ? getJournalImageUrl(imageUrl) : undefined;
+  if (imageUrl && !image) throw new Error('请输入有效的图片链接');
 
-  if (!trimmedContent) {
+  if (!Array.isArray(attachments) || attachments.length > maxJournalAttachments) {
+    throw new Error('附件数量超过上限');
+  }
+
+  if (!trimmedContent && !image && attachments.length === 0) {
     throw new Error('请写点什么');
   }
 
-  if (trimmedContent.length > 5000) {
+  if (trimmedContent.length > maxJournalTextLength) {
     throw new Error('内容过长');
+  }
+
+  if (emotion && (
+    typeof emotion.customMood !== 'string' ||
+    emotion.customMood.trim().length > maxJournalMoodLength ||
+    (emotion.mood !== null &&
+      (!Number.isInteger(emotion.mood) || emotion.mood < 1 || emotion.mood > journalMoodLabels.length))
+  )) {
+    throw new Error('情绪选项无效');
   }
 
   const supabase = await createClient();
@@ -170,11 +203,40 @@ export async function createJournal(content: string) {
     throw new Error('未登录');
   }
 
+  const bucket = supabase.storage.from(journalAttachmentBucket);
+  const savedAttachments = await Promise.all(attachments.map(async (attachment) => {
+    if (!attachment ||
+      typeof attachment.path !== 'string' ||
+      !isOwnedJournalAttachment(attachment.path, user.id) ||
+      typeof attachment.name !== 'string' ||
+      !attachment.name.trim() ||
+      attachment.name.length > 255 ||
+      /[\u0000-\u001f\u007f/\\]/.test(attachment.name)) {
+      throw new Error('附件信息无效');
+    }
+
+    const { data, error } = await bucket.info(attachment.path);
+    const size = data?.size;
+    if (error || typeof size !== 'number' || size <= 0 || size > maxJournalAttachmentBytes) {
+      throw new Error('附件不存在或大小不符合要求');
+    }
+
+    return {
+      path: attachment.path,
+      name: attachment.name,
+      size,
+      ...(attachment.imageType && journalImageTypes.includes(attachment.imageType) && { imageType: attachment.imageType }),
+    };
+  }));
+
   const { data: newJournal, error } = await supabase
     .from('journals')
     .insert({
       user_id: user.id,
       content: trimmedContent,
+      ...(emotion && journalMoodFields(emotion.mood, emotion.customMood)),
+      ...(image && { image_urls: [image] }),
+      ...(savedAttachments.length && { attachments: savedAttachments }),
     })
     .select('id')
     .single();
@@ -183,8 +245,10 @@ export async function createJournal(content: string) {
     throw new Error(error.message);
   }
 
-  await generateWordFrequencyFeedback(newJournal.id, trimmedContent, user.id);
+  if (trimmedContent) {
+    await generateWordFrequencyFeedback(newJournal.id, trimmedContent, user.id);
+  }
   revalidatePath('/');
 
-  return { success: true };
+  return { success: true, id: newJournal.id as string };
 }

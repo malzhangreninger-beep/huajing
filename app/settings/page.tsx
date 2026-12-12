@@ -1,30 +1,30 @@
 import { Sidebar } from "@/components/sidebar";
-import { Settings, User, Palette, Bell, Shield } from "lucide-react";
+import { Settings, User, Palette, Shield } from "lucide-react";
 
 export default function SettingsPage() {
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="workspace-shell flex min-h-dvh w-full">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
-        <div className="min-h-screen">
+      <main className="min-w-0 flex-1">
+        <div className="min-h-[calc(100dvh-var(--mobile-nav-offset))]">
           {/* Header */}
-          <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border">
-            <div className="flex items-center gap-3 px-6 py-4 lg:px-8">
+          <header className="workspace-header sticky top-0 z-10 border-b border-border">
+            <div className="flex items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
               <div className="p-2 rounded-lg bg-secondary border border-border">
                 <Settings className="w-5 h-5 text-muted-foreground" />
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-foreground">设置</h1>
-                <p className="text-sm text-muted-foreground">管理你的账户和偏好</p>
+                <p className="text-sm text-muted-foreground">管理创作偏好</p>
               </div>
             </div>
           </header>
 
           {/* Content */}
-          <div className="p-6 lg:p-8">
+          <div className="p-4 sm:p-6 lg:p-8">
             <div className="max-w-2xl mx-auto space-y-6">
               {/* Profile Section */}
-              <section className="bg-card border border-border rounded-xl p-6">
+              <section className="canvas-card rounded-xl p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <User className="w-5 h-5 text-primary" />
                   <h2 className="text-lg font-semibold text-foreground">个人资料</h2>
@@ -64,20 +64,20 @@ export default function SettingsPage() {
               </section>
 
               {/* Preferences Section */}
-              <section className="bg-card border border-border rounded-xl p-6">
+              <section className="canvas-card rounded-xl p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <Palette className="w-5 h-5 text-primary" />
                   <h2 className="text-lg font-semibold text-foreground">偏好设置</h2>
                 </div>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="flex flex-col gap-2 border-b border-border py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="font-medium text-foreground">AI 回应风格</p>
                       <p className="text-sm text-muted-foreground">
                         选择 AI 顾问的交流方式
                       </p>
                     </div>
-                    <select className="px-4 py-2 bg-secondary border border-border rounded-lg text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50">
+                    <select aria-label="AI 回应风格" className="min-h-11 w-full rounded-lg border border-[#A89E90] bg-[#FAF7F2] px-3 text-base text-[#2C2620] focus:outline-none focus:ring-2 focus:ring-[#A89E90] sm:w-auto">
                       <option>专业学术</option>
                       <option>温暖亲切</option>
                       <option>简洁直接</option>
@@ -92,9 +92,9 @@ export default function SettingsPage() {
                         </p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {/* 西方美术史 */}
-                      <div className="col-span-2 mb-2">
+                      <div className="col-span-full mb-2">
                         <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider">西方美术史</p>
                       </div>
                       {[
@@ -121,17 +121,17 @@ export default function SettingsPage() {
                         >
                           <input
                             type="checkbox"
-                            className="mt-1 w-4 h-4 rounded border-border text-primary focus:ring-primary/50"
+                            className="mt-1 size-4 shrink-0 rounded border-border text-primary focus:ring-primary/50"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground">{period.label}</p>
-                            <p className="text-xs text-muted-foreground truncate">{period.desc}</p>
+                            <p className="break-words text-xs text-[#5C5448]">{period.desc}</p>
                           </div>
                         </label>
                       ))}
                       
                       {/* 中国美术史 */}
-                      <div className="col-span-2 mt-4 mb-2">
+                      <div className="col-span-full mt-4 mb-2">
                         <p className="text-xs text-muted-foreground mb-2 uppercase tracking-wider">中国美术史</p>
                       </div>
                       {[
@@ -160,11 +160,11 @@ export default function SettingsPage() {
                         >
                           <input
                             type="checkbox"
-                            className="mt-1 w-4 h-4 rounded border-border text-primary focus:ring-primary/50"
+                            className="mt-1 size-4 shrink-0 rounded border-border text-primary focus:ring-primary/50"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground">{period.label}</p>
-                            <p className="text-xs text-muted-foreground truncate">{period.desc}</p>
+                            <p className="break-words text-xs text-[#5C5448]">{period.desc}</p>
                           </div>
                         </label>
                       ))}
@@ -172,14 +172,14 @@ export default function SettingsPage() {
 
                     </div>
                   </div>
-                  <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center justify-between gap-3 py-3">
                     <div>
                       <p className="font-medium text-foreground">每日记录提醒</p>
                       <p className="text-sm text-muted-foreground">
                         提醒你记录创作灵感
                       </p>
                     </div>
-                    <button className="relative w-12 h-6 bg-primary rounded-full transition-colors">
+                    <button aria-label="每日记录提醒" className="relative h-6 w-12 shrink-0 rounded-full bg-[#6E5945] transition-colors">
                       <span className="absolute right-1 top-1 w-4 h-4 bg-primary-foreground rounded-full transition-transform" />
                     </button>
                   </div>
@@ -187,31 +187,31 @@ export default function SettingsPage() {
               </section>
 
               {/* Data Section */}
-              <section className="bg-card border border-border rounded-xl p-6">
+              <section className="canvas-card rounded-xl p-4 sm:p-6">
                 <div className="flex items-center gap-3 mb-6">
                   <Shield className="w-5 h-5 text-primary" />
                   <h2 className="text-lg font-semibold text-foreground">数据与隐私</h2>
                 </div>
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="flex items-center justify-between gap-3 border-b border-border py-3">
                     <div>
                       <p className="font-medium text-foreground">导出日志数据</p>
                       <p className="text-sm text-muted-foreground">
                         下载你所有的创作日志
                       </p>
                     </div>
-                    <button className="px-4 py-2 bg-secondary border border-border rounded-lg text-foreground hover:bg-secondary/80 transition-colors">
+                    <button className="min-h-11 shrink-0 rounded-lg border border-[#A89E90] bg-[#FAF7F2] px-4 text-[#2C2620] transition-colors hover:bg-[#F2EEE4]">
                       导出
                     </button>
                   </div>
-                  <div className="flex items-center justify-between py-3">
+                  <div className="flex items-center justify-between gap-3 py-3">
                     <div>
                       <p className="font-medium text-destructive">清除所有数据</p>
                       <p className="text-sm text-muted-foreground">
                         删除你的所有日志和分析记录
                       </p>
                     </div>
-                    <button className="px-4 py-2 bg-destructive/10 border border-destructive/30 rounded-lg text-destructive hover:bg-destructive/20 transition-colors">
+                    <button className="min-h-11 shrink-0 rounded-lg border border-destructive/30 bg-destructive/10 px-4 text-destructive transition-colors hover:bg-destructive/20">
                       清除
                     </button>
                   </div>

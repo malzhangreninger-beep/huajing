@@ -3,9 +3,9 @@ import { HomeContent } from "@/components/home-content";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen w-full">
+    <div className="workspace-shell flex min-h-dvh w-full">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="min-w-0 flex-1">
         <HomeContent />
       </main>
     </div>

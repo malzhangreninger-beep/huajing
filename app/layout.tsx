@@ -14,16 +14,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "画境 - AI 创作伴侣",
+  title: "画境 - 个人创作空间",
   description:
-    "一个为艺术创作者服务的 AI 创作伴侣，通过向内挖掘个人母题和向外转化跨媒介输入，帮助创作者找回和深化自己的艺术语言。",
-  keywords: ["AI", "艺术", "创作", "灵感", "绘画", "油画", "创作伴侣"],
+    "收集触动你的图像和文字，整理自己的作品与创作笔记。",
+  keywords: ["艺术", "创作", "灵感", "绘画", "油画", "作品集"],
 };
 
 export const viewport: Viewport = {
   themeColor: "#0a0a0a",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
