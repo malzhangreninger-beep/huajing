@@ -1,0 +1,7 @@
+1:"$Sreact.fragment"
+2:I[9691,["926","static/chunks/82c9360d-60d38ba96a9f9030.js","740","static/chunks/740-fbb0382d9c0ed098.js","323","static/chunks/323-c42fbf0cf27e2bc8.js","609","static/chunks/609-7ec5d2497dbef1c8.js","878","static/chunks/878-f0e67a0e9ad82d74.js","872","static/chunks/872-d9adcb0f893e678e.js","305","static/chunks/305-18832cfaaa409aa7.js","2","static/chunks/2-204019ebf372396f.js","156","static/chunks/156-5f912150c28727bc.js","271","static/chunks/app/art-review/page-8647105e5939ff1f.js"],"Sidebar"]
+3:I[2781,["926","static/chunks/82c9360d-60d38ba96a9f9030.js","740","static/chunks/740-fbb0382d9c0ed098.js","323","static/chunks/323-c42fbf0cf27e2bc8.js","609","static/chunks/609-7ec5d2497dbef1c8.js","878","static/chunks/878-f0e67a0e9ad82d74.js","872","static/chunks/872-d9adcb0f893e678e.js","305","static/chunks/305-18832cfaaa409aa7.js","2","static/chunks/2-204019ebf372396f.js","156","static/chunks/156-5f912150c28727bc.js","271","static/chunks/app/art-review/page-8647105e5939ff1f.js"],"ArtReviewContent"]
+4:I[6889,[],"OutletBoundary"]
+5:"$Sreact.suspense"
+0:{"rsc":["$","$1","c",{"children":[["$","div",null,{"className":"workspace-shell flex min-h-dvh w-full","children":[["$","$L2",null,{}],["$","main",null,{"className":"min-w-0 flex-1","children":["$","$L3",null,{"requiresCode":false}]}]]}],null,["$","$L4",null,{"children":["$","$5",null,{"name":"Next.MetadataOutlet","children":"$@6"}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"yVpRCyjES92omVk_x2fGG"}
+6:null

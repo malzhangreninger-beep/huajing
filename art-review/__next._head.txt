@@ -1,0 +1,5 @@
+1:"$Sreact.fragment"
+2:I[6889,[],"ViewportBoundary"]
+3:I[6889,[],"MetadataBoundary"]
+4:"$Sreact.suspense"
+0:{"rsc":["$","$1","h",{"children":[null,["$","$L2",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"}],["$","meta","2",{"name":"theme-color","content":"#0a0a0a"}]]}],["$","div",null,{"hidden":true,"children":["$","$L3",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"艺术评议 | 画境"}],["$","meta","1",{"name":"description","content":"收集触动你的图像和文字，整理自己的作品与创作笔记。"}],["$","meta","2",{"name":"keywords","content":"艺术,创作,灵感,绘画,油画,作品集"}]]}]}]}],null]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"yVpRCyjES92omVk_x2fGG"}
